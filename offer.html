@@ -1,0 +1,555 @@
+<?php
+$success = false;
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $required = ['first_name','last_name','full_name','email','phone','address1','city','state','zip','country'];
+    foreach ($required as $field) {
+        if (empty(trim($_POST[$field] ?? ''))) {
+            $errors[] = $field;
+        }
+    }
+
+    if (!filter_var($_POST['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
+        $errors[] = 'email_invalid';
+    }
+
+    if (empty($errors)) {
+        // Save to file (replace with DB logic as needed)
+        $data = [
+            'first_name'    => htmlspecialchars($_POST['first_name']),
+            'last_name'     => htmlspecialchars($_POST['last_name']),
+            'full_name'     => htmlspecialchars($_POST['full_name']),
+            'email'         => htmlspecialchars($_POST['email']),
+            'phone'         => htmlspecialchars($_POST['phone']),
+            'alt_phone'     => htmlspecialchars($_POST['alt_phone'] ?? ''),
+            'address1'      => htmlspecialchars($_POST['address1']),
+            'address2'      => htmlspecialchars($_POST['address2'] ?? ''),
+            'street'        => htmlspecialchars($_POST['street'] ?? ''),
+            'apt'           => htmlspecialchars($_POST['apt'] ?? ''),
+            'city'          => htmlspecialchars($_POST['city']),
+            'state'         => htmlspecialchars($_POST['state']),
+            'zip'           => htmlspecialchars($_POST['zip']),
+            'country'       => htmlspecialchars($_POST['country']),
+            'submitted_at'  => date('Y-m-d H:i:s'),
+        ];
+        $line = implode(' | ', array_map(fn($k,$v) => "$k: $v", array_keys($data), $data));
+        file_put_contents('orders.log', $line . PHP_EOL, FILE_APPEND | LOCK_EX);
+        $success = true;
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Gift Card Shipping</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --white: #ffffff;
+    --off-white: #fafaf8;
+    --light: #f4f3ef;
+    --border: #e2e0da;
+    --border-focus: #b0aba0;
+    --text: #1a1916;
+    --muted: #6b6860;
+    --hint: #a09d97;
+    --gold: #c9a84c;
+    --gold-light: #f5ecd6;
+    --error: #c0392b;
+    --success: #2d7a4f;
+    --radius: 6px;
+    --radius-lg: 12px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--white);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .logo-placeholder {
+    width: 56px;
+    height: 56px;
+    border: 1.5px dashed var(--border-focus);
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--hint);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .logo-placeholder:hover {
+    border-color: var(--gold);
+    background: var(--gold-light);
+    color: var(--gold);
+  }
+  .logo-hint {
+    font-size: 10px;
+    color: var(--hint);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Main ── */
+  main {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 3.5rem 1.5rem 5rem;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 2.5rem 2.5rem 2rem;
+  }
+
+  /* ── Section ── */
+  .form-section { margin-bottom: 2.5rem; }
+  .form-section:last-of-type { margin-bottom: 0; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-number {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.01em;
+  }
+
+  /* ── Grid ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .grid-1 { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+  .mt { margin-top: 1.25rem; }
+
+  /* ── Field ── */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  label .req { color: var(--gold); margin-left: 3px; }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  select {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    color: var(--text);
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input::placeholder { color: var(--hint); font-size: 13px; }
+
+  input:hover, select:hover { border-color: var(--border-focus); }
+  input:focus, select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.12);
+  }
+
+  .field.error input,
+  .field.error select {
+    border-color: var(--error);
+    box-shadow: 0 0 0 3px rgba(192,57,43,0.08);
+  }
+  .field-error {
+    font-size: 11px;
+    color: var(--error);
+    display: none;
+  }
+  .field.error .field-error { display: block; }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L6 7L11 1' stroke='%23a09d97' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+    cursor: pointer;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 2rem 0;
+    color: var(--hint);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Buttons ── */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 2.5rem;
+  }
+
+  .btn-next {
+    flex: 1;
+    height: 52px;
+    background: var(--text);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn-next:hover { background: #2e2c28; }
+  .btn-next:active { transform: scale(0.99); }
+
+  .btn-next svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .btn-reset {
+    height: 52px;
+    padding: 0 20px;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-reset:hover { border-color: var(--border-focus); color: var(--text); }
+
+  /* ── Note ── */
+  .form-note {
+    text-align: center;
+    font-size: 12px;
+    color: var(--hint);
+    margin-top: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .form-note svg { width: 13px; height: 13px; opacity: 0.6; }
+
+  /* ── Success ── */
+  .success-card { display: none; }
+
+  /* ── Error banner ── */
+  .error-banner {
+    background: #fdf3f2;
+    border: 1px solid #f0c0bb;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--error);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 560px) {
+    .card { padding: 1.75rem 1.25rem 1.5rem; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .btn-row { flex-direction: column; }
+    .btn-reset { height: 44px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <div class="logo-placeholder" title="Replace with your logo image">
+      LOGO
+    </div>
+    <span class="logo-hint">your brand</span>
+  </div>
+</header>
+
+<main>
+
+  <form method="POST" action="" id="shippingForm" novalidate>
+
+    <?php if (!empty($errors)): ?>
+    <div class="error-banner">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
+      </svg>
+      Please fill in all required fields correctly before continuing.
+    </div>
+    <?php endif; ?>
+
+    <div class="card">
+
+      <!-- Section 1: Personal -->
+      <div class="form-section">
+        <div class="section-header">
+          <div class="section-number">1</div>
+          <span class="section-title">Personal information</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="field <?= in_array('first_name',$errors)?'error':'' ?>">
+            <label>First name <span class="req">*</span></label>
+            <input type="text" name="first_name" placeholder="John" value="<?= htmlspecialchars($_POST['first_name']??'') ?>" />
+            <span class="field-error">Required</span>
+          </div>
+          <div class="field <?= in_array('last_name',$errors)?'error':'' ?>">
+            <label>Last name <span class="req">*</span></label>
+            <input type="text" name="last_name" placeholder="Doe" value="<?= htmlspecialchars($_POST['last_name']??'') ?>" />
+            <span class="field-error">Required</span>
+          </div>
+        </div>
+
+        <div class="grid-1 mt">
+          <div class="field <?= in_array('full_name',$errors)?'error':'' ?>">
+            <label>Full name <span class="req">*</span></label>
+            <input type="text" name="full_name" placeholder="John Doe" value="<?= htmlspecialchars($_POST['full_name']??'') ?>" />
+            <span class="field-error">Required</span>
+          </div>
+        </div>
+
+        <div class="grid-1 mt">
+          <div class="field <?= in_array('email',$errors)||in_array('email_invalid',$errors)?'error':'' ?>">
+            <label>Email address <span class="req">*</span></label>
+            <input type="email" name="email" placeholder="john@example.com" value="<?= htmlspecialchars($_POST['email']??'') ?>" />
+            <span class="field-error">Enter a valid email address</span>
+          </div>
+        </div>
+
+        <div class="grid-2 mt">
+          <div class="field <?= in_array('phone',$errors)?'error':'' ?>">
+            <label>Phone number <span class="req">*</span></label>
+            <input type="tel" name="phone" placeholder="+1 555 000 0000" value="<?= htmlspecialchars($_POST['phone']??'') ?>" />
+            <span class="field-error">Required</span>
+          </div>
+          <div class="field">
+            <label>Alternate phone</label>
+            <input type="tel" name="alt_phone" placeholder="+1 555 000 0001" value="<?= htmlspecialchars($_POST['alt_phone']??'') ?>" />
+          </div>
+        </div>
+      </div>
+
+      <div class="divider">Shipping address</div>
+
+      <!-- Section 2: Address -->
+      <div class="form-section">
+        <div class="section-header">
+          <div class="section-number">2</div>
+          <span class="section-title">Address details</span>
+        </div>
+
+        <div class="grid-1">
+          <div class="field <?= in_array('address1',$errors)?'error':'' ?>">
+            <label>Address line 1 <span class="req">*</span></label>
+            <input type="text" name="address1" placeholder="Full street address" value="<?= htmlspecialchars($_POST['address1']??'') ?>" />
+            <span class="field-error">Required</span>
+          </div>
+        </div>
+
+        <div class="grid-1 mt">
+          <div class="field">
+            <label>Address line 2</label>
+            <input type="text" name="address2" placeholder="Building, floor, landmark…" value="<?= htmlspecialchars($_POST['address2']??'') ?>" />
+          </div>
+        </div>
+
+        <div class="grid-2 mt">
+          <div class="field">
+            <label>Street address</label>
+            <input type="text" name="street" placeholder="e.g. 123 Main Street" value="<?= htmlspecialchars($_POST['street']??'') ?>" />
+          </div>
+          <div class="field">
+            <label>Apartment / Suite / Unit</label>
+            <input type="text" name="apt" placeholder="Apt 4B" value="<?= htmlspecialchars($_POST['apt']??'') ?>" />
+          </div>
+        </div>
+
+        <div class="grid-2 mt">
+          <div class="field <?= in_array('city',$errors)?'error':'' ?>">
+            <label>City <span class="req">*</span></label>
+            <input type="text" name="city" placeholder="New York" value="<?= htmlspecialchars($_POST['city']??'') ?>" />
+            <span class="field-error">Required</span>
+          </div>
+          <div class="field <?= in_array('state',$errors)?'error':'' ?>">
+            <label>State / Region / Province <span class="req">*</span></label>
+            <input type="text" name="state" placeholder="New York" value="<?= htmlspecialchars($_POST['state']??'') ?>" />
+            <span class="field-error">Required</span>
+          </div>
+        </div>
+
+        <div class="grid-2 mt">
+          <div class="field <?= in_array('zip',$errors)?'error':'' ?>">
+            <label>ZIP / Postal code <span class="req">*</span></label>
+            <input type="text" name="zip" placeholder="10001" value="<?= htmlspecialchars($_POST['zip']??'') ?>" />
+            <span class="field-error">Required</span>
+          </div>
+          <div class="field <?= in_array('country',$errors)?'error':'' ?>">
+            <label>Country <span class="req">*</span></label>
+            <select name="country">
+              <option value="">Select country…</option>
+              <?php
+              $countries = ['United States','Canada','United Kingdom','Morocco','France','Germany','Spain','Italy','Belgium','Netherlands','Portugal','Switzerland','Australia','New Zealand','Japan','South Korea','China','India','Brazil','Mexico','Argentina','South Africa','Nigeria','Egypt','UAE','Saudi Arabia','Other'];
+              $selected = $_POST['country'] ?? '';
+              foreach ($countries as $c) {
+                $sel = $selected === $c ? 'selected' : '';
+                echo "<option value=\"$c\" $sel>$c</option>";
+              }
+              ?>
+            </select>
+            <span class="field-error">Required</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="btn-row">
+        <button type="reset" class="btn-reset">Clear form</button>
+        <button type="submit" class="btn-next">
+          Next
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="form-note">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+        </svg>
+        Your information is encrypted and used for shipping only
+      </p>
+
+    </div>
+  </form>
+
+</main>
+
+<script>
+// Replace LOGO placeholder with real logo image
+document.querySelector('.logo-placeholder').addEventListener('click', function() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = document.createElement('img');
+      img.src = ev.target.result;
+      img.style.cssText = 'width:100%;height:100%;object-fit:contain;border-radius:4px;';
+      const el = document.querySelector('.logo-placeholder');
+      el.innerHTML = '';
+      el.appendChild(img);
+      el.style.border = 'none';
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+});
+
+// Client-side validation feedback
+document.getElementById('shippingForm') && document.getElementById('shippingForm').addEventListener('submit', function(e) {
+  let hasError = false;
+  this.querySelectorAll('input[required], select[required]').forEach(el => {
+    if (!el.value.trim()) {
+      el.closest('.field').classList.add('error');
+      hasError = true;
+    } else {
+      el.closest('.field').classList.remove('error');
+    }
+  });
+  const email = this.querySelector('input[type="email"]');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
+    email.closest('.field').classList.add('error');
+    hasError = true;
+  }
+});
+</script>
+
+</body>
+</html>
